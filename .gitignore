@@ -1,0 +1,12 @@
+# Medical images and patient data
+data/
+
+# Trained neural networks
+models/
+
+# Python temporary files
+__pycache__/
+*.pyc
+
+# Local configurations
+.env
