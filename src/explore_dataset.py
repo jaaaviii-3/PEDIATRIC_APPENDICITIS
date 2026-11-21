@@ -92,6 +92,68 @@ print("\nPatients with valid diagnoses:", len(valid_ids))
 print("Images with valid diagnoses:", len(valid_images))
 
 # Conclusion:
-# 578 with valid diagnoses and identifiers
+# 578 patients with valid diagnoses and identifiers
 # 1721 images associated to these patients
-# These numbers differ a bit from th original studio.
+# These numbers differ a bit from the original study (579 and 1709).
+# 9 medical concepts to investigate for our CBM.
+concept_columns = [
+    "Appendix_on_US",
+    "Free_Fluids",
+    "Appendix_Wall_Layers",
+    "Target_Sign",
+    "Surrounding_Tissue_Reaction",
+    "Pathological_Lymph_Nodes",
+    "Bowel_Wall_Thickening",
+    "Coprostasis",
+    "Meteorism"
+]
+valid_patients = matched_patients[matched_patients["Diagnosis"].notna()].copy()
+print("Patients being analyzed:", len(valid_patients))
+
+# We need to see if every patient has valid avlues for the 9 mediacal concepts we are going to use in our CBM.
+concept_summary = valid_patients[concept_columns].agg(["count", "nunique"]).T
+concept_summary["missing"] = valid_patients[concept_columns].isna().sum()
+print("\n Medical concepts summary:")
+print(concept_summary.to_string())
+print("\nValues for each medical concept:")
+
+for concept in concept_columns:
+    print(f"\n{concept}")
+    print(valid_patients[concept].value_counts(dropna=False))
+
+# We create a new dataset with only the 9 medical concepts avaliable.
+concepts_encoded = valid_patients[concept_columns].copy()
+
+# As we have some missing values we will use the original methodology where the missing values were treated as 0 in a binary transformation.
+binary_columns = [
+    col for col in concept_columns
+    if col != "Appendix_Wall_Layers"
+]
+
+for col in binary_columns:
+    concepts_encoded[col] = concepts_encoded[col].map({
+        "yes": 1,
+        "no": 0
+    })
+
+# For Appendix Wall Layers we will use also binary classification assmunig only "intact" as a negative value. The rest possible classes will be treated as 1.
+concepts_encoded["Appendix_Wall_Layers"] = (
+    concepts_encoded["Appendix_Wall_Layers"].map({
+        "intact": 0,
+        "raised": 1,
+        "partially raised": 1,
+        "upset": 1,
+        "no": 0
+    })
+)
+
+# For the missing values we take 0 as their value as it was done in the original paper. By dping this we retain the missing values in concepts_ encoded and we have other version where missing values are turned zero (concepts_paper).
+concepts_paper = concepts_encoded.fillna(0).astype(int)
+
+print("\nEncoded medical concepts:")
+
+for concept in concept_columns:
+    print(f"\n{concept}")
+    print(concepts_paper[concept].value_counts(dropna=False))
+
+
