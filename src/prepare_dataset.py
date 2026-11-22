@@ -16,7 +16,6 @@ images = [path for path in data_dir.rglob("*")
 image_ids = {int(path.name.split(".")[0]) for path in images if path.name.split(".")[0].isdigit()}
 
 usable_ids = valid_ids & image_ids
-
 test_usable_ids = usable_ids & test_ids
 train_usable_ids = usable_ids - test_ids
 
@@ -45,6 +44,7 @@ for path in exlcuded_images:
 extracted_names = {path.name for path in images}
 print("\n Blacklist entries not found in extracted images:")
 print(sorted(blacklist - extracted_names))
+# We see that every image in the blacklist is in our usable dataset so we need to eliminate them from our dataset.
 
 # Check whether the suspicious IDs are in our usable cohort
 for patient_id in [747, 833]:
@@ -59,12 +59,10 @@ verified_images = [
     path for path in images
     if get_patient_id(path) in usable_ids
 ]
-
 verified_exclusions = [
     path for path in verified_images
     if path.name in blacklist
 ]
-
 print("\nVerified usable images:", len(verified_images))
 print("Verified blacklist matches:", len(verified_exclusions))
 print("Images remaining after exclusions:",
@@ -79,7 +77,10 @@ final_images = [
     if path.name not in blacklist
 ]
 
+# The final number of images used is cthe result of deleting the blacklist images from our usable dataset.
 print("\nFinal images:", len(final_images))
+
+# We then make the train test split according to the papers methodology to check if the 90 / 10 % proportion is correct.
 train_images = [
     path for path in final_images
     if get_patient_id(path) in train_usable_ids
@@ -141,6 +142,7 @@ for path in final_images:
         "split": "test" if patient_id in test_patient_ids else "train"
     })
 
+# We create a csv file where our final dataset selection is saved. Patients and images are saved so that we can then access this manifest to preprocess the images.
 manifest = pd.DataFrame(records)
 output_dir = project_dir / "data" / "prepared"
 output_dir.mkdir(parents=True, exist_ok=True)
