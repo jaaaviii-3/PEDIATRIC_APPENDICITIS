@@ -14,9 +14,7 @@ import matplotlib.pyplot as plt
 
 project_dir = Path(__file__).resolve().parent.parent
 
-selection_path = (
-    project_dir / "data" / "prepared" / "deepfill_review_samples.csv"
-)
+selection_path = (project_dir / "data" / "prepared" / "deepfill_review_samples.csv")
 
 samples = pd.read_csv(selection_path)
 
@@ -34,11 +32,7 @@ assert (samples["split"] == "train").all()
 # 2. Annotation mask.
 # 3. Image after DeepFill.
 
-fig, axes = plt.subplots(
-    nrows=len(samples),
-    ncols=3,
-    figsize=(15, 13)
-)
+fig, axes = plt.subplots(nrows=len(samples), ncols=3, figsize=(15, 13))
 
 column_titles = [
     "Before DeepFill",
