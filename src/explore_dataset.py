@@ -31,7 +31,7 @@ print("Column types:", df.dtypes)
 print("\n Diagnosis distribution:")
 print(df["Diagnosis"].value_counts(dropna=False))
 
-# There is more recors with positive diagnosis than negative so we have some class imbalance.
+# There is more records with positive diagnosis than negative so we have some class imbalance.
 #We now check how much images are per patient to see ow can we link them for our CNN not to present data leakage.
 print("\nRecords with US_Number:")
 print(df["US_Number"].notna().sum())
