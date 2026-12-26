@@ -4,25 +4,28 @@ import csv
 import time
 import torch
 import torch.nn as nn
+import pandas as pd
+from sklearn.metrics import roc_auc_score
 from torch.utils.data import DataLoader
 from cbm_model import ConceptPredictor
 from shared_dataset import AppendicitisDataset, CONCEPT_COLUMNS
 
 torch.manual_seed(42)
 device = torch.device("cpu")
-BATCH_SIZE = 2
+BATCH_SIZE = 4
 LEARNING_RATE = 0.0001
 TOTAL_EPOCHS = 25
 EPOCHS_PER_RUN = 3
 
 project_dir = Path(__file__).resolve().parent.parent
-model_dir = project_dir / "models" / "cbm" / "weighted"
-results_dir = project_dir / "results" / "cbm" / "weighted"
+model_dir = project_dir / "models" / "cbm" / "weighted_auroc"
+results_dir = project_dir / "results" / "cbm" / "weighted_auroc"
 model_dir.mkdir(parents = True, exist_ok = True)
 results_dir.mkdir(parents = True, exist_ok = True)
 checkpoint_path = model_dir / "concept_latest.pth"
 best_model_path = model_dir / "concept_best_path.pth"
 best_macro_path = model_dir / "concept_best_macrof1.pth"
+best_auroc_path = model_dir / "concept_best_auroc.pth"
 history_path = results_dir / "concept_training_history.csv"
 
 train_dataset = AppendicitisDataset(split = "train")
@@ -59,6 +62,7 @@ optimizer = torch.optim.Adam(model.parameters(), lr = LEARNING_RATE)
 start_epoch = 0
 best_val_loss = float("inf")
 best_macro_f1 = float("-inf")
+best_macro_auroc = float("-inf")
 if checkpoint_path.is_file():
     checkpoint = torch.load(checkpoint_path, map_location = device, weights_only = True)
     model.load_state_dict(checkpoint["model_state_dict"])
@@ -66,6 +70,7 @@ if checkpoint_path.is_file():
     start_epoch = checkpoint["epoch"]
     best_val_loss = checkpoint["best_val_loss"]
     best_macro_f1 = checkpoint.get("best_macro_f1", float("-inf"))
+    best_macro_auroc = checkpoint.get("best_macro_auroc", float("-inf"))
     print("\nPrevious training checkpoint found.")
     print("Completed epochs:", start_epoch)
 else:
@@ -106,6 +111,7 @@ for epoch in range(start_epoch, end_epoch):
     tp = torch.zeros(9, dtype=torch.long)
     fp = torch.zeros(9, dtype=torch.long)
     fn = torch.zeros(9, dtype=torch.long)
+    val_probabilities, val_concepts, val_patients = [], [], []
     with torch.inference_mode():
         for images, diagnoses, concepts, patient_ids in val_loader:
             images = images.to(device)
@@ -114,6 +120,9 @@ for epoch in range(start_epoch, end_epoch):
             loss = criterion(concept_logits, concepts)
             val_loss_sum += loss.item()*images.size(0)
             probabilities = torch.sigmoid(concept_logits)
+            val_probabilities.append(probabilities.cpu())
+            val_concepts.append(concepts.cpu())
+            val_patients.extend(patient_ids.tolist())
             predicted = probabilities >= 0.5
             actual = concepts == 1
             tp += (predicted & actual).sum(dim=0).cpu()
@@ -147,13 +156,31 @@ for epoch in range(start_epoch, end_epoch):
             )
         macro_f1 = sum(concept_f1_scores) / len(concept_f1_scores)
         print(f"\n Validation Macro-F1: {macro_f1:.4f}")
+        # Patient level: average the probabilities of all images of a patient.
+        patient_probs = pd.DataFrame(torch.cat(val_probabilities).numpy()).groupby(pd.Series(val_patients)).mean()
+        patient_labels = pd.DataFrame(torch.cat(val_concepts).numpy()).groupby(pd.Series(val_patients)).first()
+        aurocs = []
+        print("\n--- Validation AUROC per concept (patient level) ---")
+        for i, concept in enumerate(CONCEPT_COLUMNS):
+            auroc = float(roc_auc_score(patient_labels[i], patient_probs[i]))
+            aurocs.append(auroc)
+            print(f"{concept}: AUROC={auroc:.3f}")
+        macro_auroc = sum(aurocs) / len(aurocs)
+        print(f"Validation Macro-AUROC: {macro_auroc:.4f}")
+        if macro_auroc > best_macro_auroc:
+            best_macro_auroc = macro_auroc
+            torch.save({"epoch": epoch + 1,
+                        "model_state_dict": model.state_dict(),
+                        "best_macro_auroc": best_macro_auroc,
+                        "val_loss": val_loss},
+                        best_auroc_path)
         is_best_macro = macro_f1 > best_macro_f1
         if is_best_macro:
             best_macro_f1 = macro_f1
-            torch.save({"epoch:", epoch + 1,
-                        "model_state_dict:", model.state_dict(),
-                        "best_macro_f1:", best_macro_f1,
-                        "val_loss:", val_loss},
+            torch.save({"epoch": epoch + 1,
+                        "model_state_dict": model.state_dict(),
+                        "best_macro_f1": best_macro_f1,
+                        "val_loss": val_loss},
                         best_macro_path)
         is_best = val_loss < best_val_loss
         if is_best:
@@ -169,14 +196,17 @@ for epoch in range(start_epoch, end_epoch):
             "model_state_dict": model.state_dict(),
             "optimizer_state_dict": optimizer.state_dict(),
             "best_val_loss": best_val_loss,
-            "best_macro_f1": best_macro_f1},
+            "best_macro_f1": best_macro_f1,
+            "best_macro_auroc": best_macro_auroc},
         checkpoint_path)
     epoch_time = time.perf_counter() - epoch_start
     history_row = {
         "epoch": epoch + 1,
         "train_loss": train_loss,
         "val_loss": val_loss,
-        "epoch_time_sec": epoch_time}
+        "epoch_time_sec": epoch_time,
+        "macro_f1": macro_f1,
+        "macro_auroc": macro_auroc}
 
     with open(history_path, "a", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=list(history_row.keys()))
