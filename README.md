@@ -11,7 +11,7 @@ Deep-learning classifiers can detect appendicitis in ultrasound images, but they
 - **ResNet-18**: predicts the diagnosis directly from the image.
 - **Concept Bottleneck Model (CBM)**: first predicts nine ultrasound findings, such as free fluid or the target sign, and then derives the diagnosis only from them.
 
-Final project of the course ID1214 (Artificial Intelligence) at KTH Royal Institute of Technology, 2026.
+Final project of the course ID1214 (Artificial Intelligence and Applied Methods) at KTH Royal Institute of Technology, 2026.
 
 > **Research prototype.** It must not be used for clinical decisions.
 
