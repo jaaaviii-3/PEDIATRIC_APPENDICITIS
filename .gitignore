@@ -1,12 +1,25 @@
 # Medical images and patient data
-data/
+/data/
 
 # Trained neural networks
-models/
+/models/
+
+# Code of the original authors, downloaded separately
+/appendicitis_paper_reference/
+
+# Predictions of individual patients
+results/**/*image_predictions.csv
+results/**/*patient_predictions.csv
+
+# Logs
+*.log
+*_log*.txt
 
 # Python temporary files
 __pycache__/
 *.pyc
+.venv/
 
-# Local configurations
+# Local configuration
 .env
+.vscode/
