@@ -7,6 +7,7 @@ import torch.nn as nn
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 from torch.utils.data import DataLoader
+from torchvision import transforms
 from cbm_model import ConceptPredictor
 from shared_dataset import AppendicitisDataset, CONCEPT_COLUMNS
 
@@ -15,7 +16,7 @@ device = torch.device("cpu")
 BATCH_SIZE = 4
 LEARNING_RATE = 0.0001
 TOTAL_EPOCHS = 25
-EPOCHS_PER_RUN = 3
+EPOCHS_PER_RUN = 9
 
 project_dir = Path(__file__).resolve().parent.parent
 model_dir = project_dir / "models" / "cbm" / "weighted_auroc"
@@ -33,6 +34,23 @@ val_dataset = AppendicitisDataset(split = "val")
 shuffle_generator = torch.Generator()
 train_loader = DataLoader(train_dataset, batch_size = BATCH_SIZE, shuffle = True, num_workers = 0, generator = shuffle_generator)
 val_loader = DataLoader(val_dataset, batch_size = BATCH_SIZE, shuffle = False, num_workers = 0)
+
+# Random changes applied to TRAINING images only, to reduce overfitting.
+image_mean = torch.tensor([0.485, 0.456, 0.406]).view(3, 1, 1)
+image_std = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)
+random_changes = transforms.Compose([
+    transforms.RandomAffine(degrees = 10, translate = (0.05, 0.05), scale = (0.9, 1.1)),
+    transforms.ColorJitter(brightness = 0.2, contrast = 0.2),
+    transforms.RandomErasing(p = 0.5, scale = (0.02, 0.08), value = 0)
+])
+
+def augment(image):
+    # Undo the ImageNet normalization to work with intensities between 0 and 1.
+    image = (image * image_std + image_mean).clamp(0, 1)
+    image = random_changes(image)
+    # Add the same light noise to the three identical channels.
+    image = (image + 0.02 * torch.randn(1, 400, 400)).clamp(0, 1)
+    return (image - image_mean) / image_std
 
 model = ConceptPredictor().to(device)
 # Calculate class weights using TRAINING images only.

@@ -20,6 +20,20 @@ class ConceptPredictor(nn.Module):
     def forward(self, images):
         return self.encoder(images)
 
+# DIAGNOSIS PREDICTOR.
+# It only receives the 9 concept probabilities, never the image.
+class DiagnosisPredictor(nn.Module):
+    def __init__(self):
+        super().__init__()
+        # 9 concepts -> 5 hidden units -> 1 output (appendicitis logit).
+        self.layers = nn.Sequential(
+            nn.Linear(9, 5),
+            nn.ReLU(),
+            nn.Linear(5, 1)
+        )
+    def forward(self, concept_probabilities):
+        return self.layers(concept_probabilities).squeeze(1)
+
 if __name__ == "__main__":
     dataset = AppendicitisDataset(split = "train", return_observed_mask = True)
     image, diagnosis, concepts, patient_id, observed = dataset[0]

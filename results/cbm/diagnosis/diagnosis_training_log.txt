@@ -1,0 +1,30 @@
+Concept model from epoch: 14
+
+--- Predicting concepts ---
+Loaded train: 1281 images, 442 patients
+Batch 50/321
+Batch 100/321
+Batch 150/321
+Batch 200/321
+Batch 250/321
+Batch 300/321
+Loaded val: 232 images, 78 patients
+Batch 50/58
+
+--- Training the diagnosis predictor ---
+Epoch   1 | train loss 0.636 | val loss 0.643 | train AUROC 0.389 | val AUROC 0.455
+Epoch  20 | train loss 0.420 | val loss 0.488 | train AUROC 0.830 | val AUROC 0.797
+Epoch  40 | train loss 0.408 | val loss 0.488 | train AUROC 0.833 | val AUROC 0.797
+Epoch  60 | train loss 0.406 | val loss 0.493 | train AUROC 0.833 | val AUROC 0.788
+Epoch  80 | train loss 0.406 | val loss 0.492 | train AUROC 0.834 | val AUROC 0.789
+Epoch 100 | train loss 0.405 | val loss 0.490 | train AUROC 0.833 | val AUROC 0.784
+Epoch 120 | train loss 0.405 | val loss 0.489 | train AUROC 0.833 | val AUROC 0.783
+Epoch 140 | train loss 0.405 | val loss 0.498 | train AUROC 0.833 | val AUROC 0.782
+Epoch 160 | train loss 0.405 | val loss 0.488 | train AUROC 0.834 | val AUROC 0.785
+Epoch 180 | train loss 0.405 | val loss 0.494 | train AUROC 0.834 | val AUROC 0.782
+Epoch 200 | train loss 0.404 | val loss 0.496 | train AUROC 0.834 | val AUROC 0.782
+
+--- Training finished ---
+Best epoch: 24 (validation AUROC 0.799)
+Best model: C:\TRABAJO\JAVIER\UNIVERSIDAD\MÁSTER\2º MII - KTH\PERIOD 2\AI AND APPLIED METHODS\MAIN PROJECT\PEDIATRIC_APPENDICITIS\models\cbm\diagnosis\diagnosis_best.pth
+Training history: C:\TRABAJO\JAVIER\UNIVERSIDAD\MÁSTER\2º MII - KTH\PERIOD 2\AI AND APPLIED METHODS\MAIN PROJECT\PEDIATRIC_APPENDICITIS\results\cbm\diagnosis\diagnosis_training_history.csv
